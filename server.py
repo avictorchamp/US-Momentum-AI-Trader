@@ -205,8 +205,11 @@ def webull_portfolio():
  try:
   from webull.core.client import ApiClient
   from webull.trade.trade_client import TradeClient
-  client=ApiClient(app_key,app_secret,"us")
-  client.add_endpoint("us",os.getenv("WEBULL_API_ENDPOINT","api.webull.com"))
+  # Webull Thailand OpenAPI region; account data access remains read-only.
+  region=os.getenv("WEBULL_REGION_ID","th")
+  endpoint=os.getenv("WEBULL_API_ENDPOINT","api.webull.co.th")
+  client=ApiClient(app_key,app_secret,region)
+  client.add_endpoint(region,endpoint)
   trade=TradeClient(client)
   ar=trade.account_v2.get_account_list()
   if getattr(ar,"status_code",None)!=200:raise RuntimeError("Account-list request failed")
