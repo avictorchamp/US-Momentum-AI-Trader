@@ -192,6 +192,34 @@ def backtest():
   BACKTEST_CACHE.update(at=now,payload=payload);return payload
  except Exception as e:raise HTTPException(502,detail="Backtest data/calculation failed: "+str(e)[:180])
 
+
+NEW_BACKTEST_CACHE={"at":0,"payload":None}
+@app.get("/api/backtest/new-strategy")
+def backtest_new_strategy():
+ now=time.time()
+ if NEW_BACKTEST_CACHE["payload"] and now-NEW_BACKTEST_CACHE["at"]<3600:
+  return NEW_BACKTEST_CACHE["payload"]
+ symbols=["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AVGO","LLY","JPM","XOM","COST","WMT","NFLX","AMD","ORCL","GE","CAT","V","UNH","HD","PG","KO","TSLA","CEG","PWR"]
+ try:
+  raw,received=download_prices(symbols,period="5y",batch_size=5)
+  bench=download_benchmark("5y")
+  if isinstance(bench.columns,pd.MultiIndex):
+   spy=bench["Close"].dropna()
+  else:
+   spy=bench["Close"].dropna()
+  from strategy_backtest import run_breakout_pullback_backtest
+  result=run_breakout_pullback_backtest(raw,spy,symbols,initial_equity=10000.0)
+  result.update({
+   "dataSource":"Yahoo Finance adjusted daily OHLCV with Stooq fallback; benchmark SPY",
+   "dataMode":"HISTORICAL_DAILY",
+   "fetchedAt":datetime.now(timezone.utc).isoformat(),
+   "coverageNote":"Requires full 25/25 symbol coverage; no survivorship-bias adjustment; historical simulation only."
+  })
+  NEW_BACKTEST_CACHE.update(at=now,payload=result)
+  return result
+ except Exception as e:
+  raise HTTPException(502,detail="New strategy backtest failed: "+str(e)[:220])
+
 @app.head("/api/quote/{symbol}")
 
 # Read-only Webull account integration. Credentials stay server-side.
