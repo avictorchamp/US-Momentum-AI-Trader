@@ -1,0 +1,21 @@
+name: Breakout Pullback Backtest Tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "strategy_backtest.py"
+      - "test_strategy_backtest.py"
+      - "server.py"
+      - ".github/workflows/strategy-backtest-tests.yml"
+  push:
+    branches: [feature/breakout-pullback-backtest]
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy
+      - run: python -m unittest -v test_strategy_backtest.py
